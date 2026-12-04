@@ -1,0 +1,15 @@
+.git
+.gitignore
+.dockerignore
+.env
+.env.*
+.idea
+.mvn
+.vscode
+*.iml
+*.log
+Dockerfile
+README.md
+openspec
+src/test
+target

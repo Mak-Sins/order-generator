@@ -12,5 +12,5 @@
 
 ## 3. Container and Run Documentation
 
-- [ ] 3.1 Add a Java 21 Dockerfile and `.dockerignore` for the standalone producer; verify the image builds, runs as a non-root user, and can publish to the platform RabbitMQ input route.
-- [ ] 3.2 Document generator configuration, retry defaults, build/run commands, and the meaning of “Order Submitted”; verify the documented container command works on the platform Compose network.
+- [x] 3.1 Add a Java 21 Dockerfile and `.dockerignore` for the standalone producer; verify the image builds, runs as a non-root user, and can publish to the platform RabbitMQ input route.
+- [x] 3.2 Document generator configuration, retry defaults, build/run commands, and the meaning of “Order Submitted”; verify the documented container command works on the platform Compose network.
