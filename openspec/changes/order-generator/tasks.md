@@ -2,8 +2,8 @@
 
 ## 1. Generator Application
 
-- [ ] 1.1 Scaffold the standalone Java 21 Maven application and environment-based configuration for RabbitMQ and the generation interval; verify the project builds and rejects invalid required configuration.
-- [ ] 1.2 Implement periodic generation of random version 1 orders using the platform contract and fixtures; verify generated messages have valid UUIDs, timestamps, item values, and can represent both order types.
+- [x] 1.1 Scaffold the standalone Java 21 Maven application and environment-based configuration for RabbitMQ and the generation interval; verify the project builds and rejects invalid required configuration.
+- [x] 1.2 Implement periodic generation of random version 1 orders using the platform contract and fixtures; verify generated messages have valid UUIDs, timestamps, item values, and can represent both order types.
 
 ## 2. RabbitMQ Publication
 
