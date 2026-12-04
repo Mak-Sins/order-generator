@@ -7,8 +7,8 @@
 
 ## 2. RabbitMQ Publication
 
-- [ ] 2.1 Implement persistent publishing to the configured input exchange and routing key with mandatory routing, publisher confirms, and returned-message handling; verify the generator reports “Order Submitted” only after confirmed, routable publication.
-- [ ] 2.2 Retry an unconfirmed or unroutable order with its exact original payload and UUID using configurable capped backoff, blocking generation of a different order until success; verify these behaviors with broker-backed tests.
+- [x] 2.1 Implement persistent publishing to the configured input exchange and routing key with mandatory routing, publisher confirms, and returned-message handling; verify the generator reports “Order Submitted” only after confirmed, routable publication.
+- [x] 2.2 Retry an unconfirmed or unroutable order with its exact original payload and UUID using configurable capped backoff, blocking generation of a different order until success; verify these behaviors with broker-backed tests.
 
 ## 3. Container and Run Documentation
 

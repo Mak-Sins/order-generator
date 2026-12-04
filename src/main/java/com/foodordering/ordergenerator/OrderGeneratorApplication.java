@@ -1,10 +1,11 @@
 package com.foodordering.ordergenerator;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.foodordering.ordergenerator.config.GeneratorConfig;
 import com.foodordering.ordergenerator.service.OrderFactory;
 import com.foodordering.ordergenerator.service.OrderGenerationLoop;
+import com.foodordering.ordergenerator.service.OrderSubmissionService;
+import com.foodordering.ordergenerator.service.RabbitOrderPublisher;
 
 public final class OrderGeneratorApplication {
     private OrderGeneratorApplication() {
@@ -21,18 +22,15 @@ public final class OrderGeneratorApplication {
         }
 
         ObjectMapper objectMapper = new ObjectMapper();
+        OrderSubmissionService submissionService = new OrderSubmissionService(
+                new RabbitOrderPublisher(config),
+                objectMapper,
+                config.retryInitialDelay(),
+                config.retryMaxDelay());
         OrderGenerationLoop generationLoop = new OrderGenerationLoop(
                 new OrderFactory(),
                 config.generationInterval(),
-                order -> printPreview(objectMapper, order));
+                submissionService::submit);
         generationLoop.run();
-    }
-
-    private static void printPreview(ObjectMapper objectMapper, com.foodordering.ordergenerator.model.OrderMessage order) {
-        try {
-            System.out.println("Generated sample order (not submitted): " + objectMapper.writeValueAsString(order));
-        } catch (JsonProcessingException exception) {
-            throw new IllegalStateException("Could not serialize generated order", exception);
-        }
     }
 }

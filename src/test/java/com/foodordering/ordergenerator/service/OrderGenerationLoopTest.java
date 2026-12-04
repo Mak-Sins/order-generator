@@ -41,4 +41,43 @@ class OrderGenerationLoopTest {
             executor.shutdownNow();
         }
     }
+
+    @Test
+    void doesNotGenerateAnotherOrderWhileCurrentOrderHandlerIsWaiting() throws InterruptedException {
+        CountDownLatch firstOrderHandling = new CountDownLatch(1);
+        CountDownLatch finishFirstOrder = new CountDownLatch(1);
+        CountDownLatch secondOrderHandling = new CountDownLatch(1);
+        AtomicInteger handledOrders = new AtomicInteger();
+        OrderGenerationLoop loop = new OrderGenerationLoop(
+                new OrderFactory(),
+                Duration.ofMillis(10),
+                order -> {
+                    if (handledOrders.incrementAndGet() == 1) {
+                        firstOrderHandling.countDown();
+                        finishFirstOrder.await();
+                    } else {
+                        secondOrderHandling.countDown();
+                    }
+                });
+        ExecutorService executor = Executors.newSingleThreadExecutor();
+
+        try {
+            executor.submit(() -> {
+                try {
+                    loop.run();
+                } catch (InterruptedException exception) {
+                    Thread.currentThread().interrupt();
+                }
+            });
+
+            assertTrue(firstOrderHandling.await(2, TimeUnit.SECONDS));
+            Thread.sleep(50);
+            assertTrue(handledOrders.get() == 1);
+            finishFirstOrder.countDown();
+            assertTrue(secondOrderHandling.await(2, TimeUnit.SECONDS));
+        } finally {
+            finishFirstOrder.countDown();
+            executor.shutdownNow();
+        }
+    }
 }

@@ -8,19 +8,36 @@ public record GeneratorConfig(
         int rabbitMqPort,
         String rabbitMqUser,
         String rabbitMqPassword,
+        Duration rabbitMqConnectionTimeout,
+        Duration publisherConfirmTimeout,
         String inputExchange,
         String inputRoutingKey,
-        Duration generationInterval) {
+        Duration generationInterval,
+        Duration retryInitialDelay,
+        Duration retryMaxDelay) {
 
     public static GeneratorConfig fromEnvironment(Map<String, String> environment) {
+        Duration retryInitialDelay = parsePositiveSeconds(
+                environment, "ORDER_GENERATOR_RETRY_INITIAL_DELAY_SECONDS", 1);
+        Duration retryMaxDelay = parsePositiveSeconds(
+                environment, "ORDER_GENERATOR_RETRY_MAX_DELAY_SECONDS", 30);
+        if (retryMaxDelay.compareTo(retryInitialDelay) < 0) {
+            throw new IllegalArgumentException(
+                    "ORDER_GENERATOR_RETRY_MAX_DELAY_SECONDS must be at least ORDER_GENERATOR_RETRY_INITIAL_DELAY_SECONDS");
+        }
+
         return new GeneratorConfig(
                 optionalValue(environment, "RABBITMQ_HOST", "rabbitmq"),
                 parsePort(environment),
                 requiredValue(environment, "RABBITMQ_USER"),
                 requiredValue(environment, "RABBITMQ_PASSWORD"),
+                parsePositiveSeconds(environment, "RABBITMQ_CONNECTION_TIMEOUT_SECONDS", 2),
+                parsePositiveSeconds(environment, "RABBITMQ_PUBLISHER_CONFIRM_TIMEOUT_SECONDS", 5),
                 optionalValue(environment, "ORDER_INPUT_EXCHANGE", "orders.input.exchange"),
                 optionalValue(environment, "ORDER_INPUT_ROUTING_KEY", "orders.input"),
-                parseGenerationInterval(environment));
+                parsePositiveSeconds(environment, "ORDER_GENERATOR_INTERVAL_SECONDS", 5),
+                retryInitialDelay,
+                retryMaxDelay);
     }
 
     @Override
@@ -29,9 +46,13 @@ public record GeneratorConfig(
                 + ", rabbitMqPort=" + rabbitMqPort
                 + ", rabbitMqUser=" + rabbitMqUser
                 + ", rabbitMqPassword=<redacted>"
+                + ", rabbitMqConnectionTimeout=" + rabbitMqConnectionTimeout
+                + ", publisherConfirmTimeout=" + publisherConfirmTimeout
                 + ", inputExchange=" + inputExchange
                 + ", inputRoutingKey=" + inputRoutingKey
-                + ", generationInterval=" + generationInterval + "]";
+                + ", generationInterval=" + generationInterval
+                + ", retryInitialDelay=" + retryInitialDelay
+                + ", retryMaxDelay=" + retryMaxDelay + "]";
     }
 
     private static String requiredValue(Map<String, String> environment, String name) {
@@ -66,16 +87,16 @@ public record GeneratorConfig(
         }
     }
 
-    private static Duration parseGenerationInterval(Map<String, String> environment) {
-        String value = environment.getOrDefault("ORDER_GENERATOR_INTERVAL_SECONDS", "5");
+    private static Duration parsePositiveSeconds(Map<String, String> environment, String name, long defaultValue) {
+        String value = environment.getOrDefault(name, Long.toString(defaultValue));
         try {
             long seconds = Long.parseLong(value);
             if (seconds < 1) {
-                throw new IllegalArgumentException("ORDER_GENERATOR_INTERVAL_SECONDS must be at least 1");
+                throw new IllegalArgumentException(name + " must be at least 1");
             }
             return Duration.ofSeconds(seconds);
         } catch (NumberFormatException exception) {
-            throw new IllegalArgumentException("ORDER_GENERATOR_INTERVAL_SECONDS must be an integer", exception);
+            throw new IllegalArgumentException(name + " must be an integer", exception);
         }
     }
 }
