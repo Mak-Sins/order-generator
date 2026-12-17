@@ -1,6 +1,8 @@
 # Order Generator
 
-The Order Generator is a standalone Java 21 producer for exercising the food-ordering flow. It periodically creates random version 1 orders and publishes them to RabbitMQ. It does not expose an HTTP endpoint or persist orders locally.
+The Order Generator is a standalone Java 21 producer for exercising the food-ordering flow. It periodically creates random version 2 DELIVERY orders for both ONLINE and IN_STORE order types and publishes them to RabbitMQ. Each order includes a delivery address accepted by the platform's canonical V2 contract. It does not expose an HTTP endpoint or persist orders locally.
+
+The Router must support order schema V2 before the generator is started. RabbitMQ publisher confirmation means that the message was accepted and routed by the broker; it does not confirm that the Router or an Order Service processed the order.
 
 ## Build the image
 

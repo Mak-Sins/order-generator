@@ -7,5 +7,5 @@
 
 ## 2. Publishing and Documentation
 
-- [ ] 2.1 Update `RabbitOrderPublisherIntegrationTest` to publish a generated V2 order and verify the configured route receives the unchanged body and retries preserve the same order ID; verify with the RabbitMQ integration test using its `RABBITMQ_TEST_*` environment variables.
-- [ ] 2.2 Update the README to document V2 DELIVERY output and the separate Router V2 prerequisite; verify the documented contract reference and run `mvn test`.
+- [x] 2.1 Update `RabbitOrderPublisherIntegrationTest` to publish a generated V2 order and verify the configured route receives the unchanged body and retries preserve the same order ID; verify with the RabbitMQ integration test using its `RABBITMQ_TEST_*` environment variables.
+- [x] 2.2 Update the README to document V2 DELIVERY output and the separate Router V2 prerequisite; verify the documented contract reference and run `mvn test`.

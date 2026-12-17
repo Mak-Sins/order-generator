@@ -31,7 +31,9 @@ class RabbitOrderPublisherIntegrationTest {
         String queue = "generator-test-queue-" + UUID.randomUUID();
         declareBoundQueue(exchange, routingKey, queue);
 
-        byte[] body = "{\"schemaVersion\":1,\"orderId\":\"test-order\"}".getBytes(StandardCharsets.UTF_8);
+        ObjectMapper objectMapper = new ObjectMapper();
+        OrderMessage order = new OrderFactory().create();
+        byte[] body = objectMapper.writeValueAsBytes(order);
         PublishResult result = new RabbitOrderPublisher(config(exchange, routingKey)).publish(body);
 
         assertTrue(result.isAcceptedAndRoutable(), result.failureReason());
@@ -39,6 +41,10 @@ class RabbitOrderPublisherIntegrationTest {
             GetResponse delivered = channel.basicGet(queue, false);
             assertTrue(delivered != null, "Confirmed publication should be available on the bound queue");
             assertArrayEquals(body, delivered.getBody());
+            var deliveredOrder = objectMapper.readTree(delivered.getBody());
+            assertEquals(2, deliveredOrder.path("schemaVersion").intValue());
+            assertEquals("DELIVERY", deliveredOrder.path("fulfillmentType").textValue());
+            assertEquals(order.orderId().toString(), deliveredOrder.path("orderId").textValue());
             assertEquals(2, delivered.getProps().getDeliveryMode());
             assertEquals("application/json", delivered.getProps().getContentType());
         }
@@ -93,6 +99,10 @@ class RabbitOrderPublisherIntegrationTest {
         assertEquals(2, publishedBodies.size());
         assertArrayEquals(publishedBodies.get(0), publishedBodies.get(1));
         assertEquals(List.of("Order Submitted: " + order.orderId()), submittedMessages);
+        var publishedOrder = new ObjectMapper().readTree(publishedBodies.get(0));
+        assertEquals(2, publishedOrder.path("schemaVersion").intValue());
+        assertEquals("DELIVERY", publishedOrder.path("fulfillmentType").textValue());
+        assertEquals(order.orderId().toString(), publishedOrder.path("orderId").textValue());
         try (Connection connection = openConnection(); Channel channel = connection.createChannel()) {
             GetResponse delivered = channel.basicGet(queue, false);
             assertTrue(delivered != null);
