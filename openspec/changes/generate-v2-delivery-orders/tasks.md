@@ -2,8 +2,8 @@
 
 ## 1. V2 DELIVERY Order Generation
 
-- [ ] 1.1 Extend the typed order and address models and update the factory to emit schema V2 DELIVERY orders for both randomly selected order types; preserve existing item and timestamp generation and verify deterministic factory behavior with focused tests.
-- [ ] 1.2 Update `OrderFactoryContractTest` to validate generated ONLINE and IN_STORE orders against the canonical V2 schema and V2 fixtures, including address constraints and existing common fields; verify with `mvn -Dtest=OrderFactoryContractTest test`.
+- [x] 1.1 Extend the typed order and address models and update the factory to emit schema V2 DELIVERY orders for both randomly selected order types; preserve existing item and timestamp generation and verify deterministic factory behavior with focused tests.
+- [x] 1.2 Update `OrderFactoryContractTest` to validate generated ONLINE and IN_STORE orders against the canonical V2 schema and V2 fixtures, including address constraints and existing common fields; verify with `mvn -Dtest=OrderFactoryContractTest test`.
 
 ## 2. Publishing and Documentation
 

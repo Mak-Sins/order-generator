@@ -8,7 +8,9 @@ public record OrderMessage(
         UUID orderId,
         OrderType orderType,
         String submittedAt,
-        List<OrderItem> items) {
+        List<OrderItem> items,
+        FulfillmentType fulfillmentType,
+        DeliveryAddress deliveryAddress) {
 
     public OrderMessage {
         items = List.copyOf(items);

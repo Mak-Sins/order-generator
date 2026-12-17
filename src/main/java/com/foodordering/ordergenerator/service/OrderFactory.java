@@ -1,5 +1,7 @@
 package com.foodordering.ordergenerator.service;
 
+import com.foodordering.ordergenerator.model.DeliveryAddress;
+import com.foodordering.ordergenerator.model.FulfillmentType;
 import com.foodordering.ordergenerator.model.OrderItem;
 import com.foodordering.ordergenerator.model.OrderMessage;
 import com.foodordering.ordergenerator.model.OrderType;
@@ -15,6 +17,12 @@ import java.util.UUID;
 
 public final class OrderFactory {
     private static final List<String> SAMPLE_PRODUCT_IDS = List.of("burger", "coffee", "salad", "sandwich");
+    private static final List<String> SUPPORTED_CITIES = List.of(
+            "Beograd", "Novi Sad", "Niš", "Kragujevac", "Subotica");
+    private static final List<String> SUPPORTED_STREET_NAMES = List.of(
+            "Nigrutinova", "Moskrijeva", "Mikrijeva", "Teslina", "Ajnštajnova",
+            "Duleta Pacova", "Maksimova", "Babina", "Dedina", "Ćalova", "Kevina",
+            "Kevina Pantera", "Lebronova");
 
     private final Clock clock;
     private final RandomGenerator random;
@@ -40,11 +48,22 @@ public final class OrderFactory {
             items.add(new OrderItem(productId, quantity));
         }
 
+        DeliveryAddress deliveryAddress = new DeliveryAddress(
+                randomElement(SUPPORTED_CITIES),
+                randomElement(SUPPORTED_STREET_NAMES),
+                random.nextInt(1, 51));
+
         return new OrderMessage(
-                1,
+                2,
                 UUID.randomUUID(),
                 orderType,
                 Instant.now(clock).toString(),
-                items);
+                items,
+                FulfillmentType.DELIVERY,
+                deliveryAddress);
+    }
+
+    private String randomElement(List<String> values) {
+        return values.get(random.nextInt(values.size()));
     }
 }

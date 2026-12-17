@@ -36,7 +36,7 @@ class OrderFactoryContractTest {
         }
 
         contractDirectory = Path.of(configuredDirectory);
-        Path schemaPath = contractDirectory.resolve("order-v1.schema.json");
+        Path schemaPath = contractDirectory.resolve("order-v2.schema.json");
         if (!Files.isRegularFile(schemaPath)) {
             throw new IllegalStateException("Platform order schema not found: " + schemaPath);
         }
@@ -47,12 +47,12 @@ class OrderFactoryContractTest {
 
     @Test
     void platformValidFixturesMatchTheCanonicalSchema() throws IOException {
-        assertFixtureMatchesSchema("online-order.json", OrderType.ONLINE);
-        assertFixtureMatchesSchema("in-store-order.json", OrderType.IN_STORE);
+        assertFixtureMatchesSchema("online-delivery.json", OrderType.ONLINE);
+        assertFixtureMatchesSchema("in-store-delivery.json", OrderType.IN_STORE);
     }
 
     @Test
-    void generatedOrdersMatchTheCanonicalSchemaAndIncludeBothOrderTypes() {
+    void generatedDeliveryOrdersMatchTheCanonicalSchemaAndIncludeBothOrderTypes() {
         OrderFactory factory = new OrderFactory(
                 Clock.fixed(Instant.parse("2026-12-04T12:00:00Z"), ZoneOffset.UTC),
                 new Random(41));
@@ -64,6 +64,10 @@ class OrderFactoryContractTest {
             Set<ValidationMessage> errors = orderSchema.validate(orderJson);
 
             assertTrue(errors.isEmpty(), errors.toString());
+            assertEquals(2, order.schemaVersion());
+            assertEquals("DELIVERY", order.fulfillmentType().name());
+            assertTrue(order.deliveryAddress().houseNumber() >= 1);
+            assertTrue(order.deliveryAddress().houseNumber() <= 50);
             assertTrue(order.items().size() >= 1 && order.items().size() <= 3);
             assertTrue(order.items().stream().allMatch(item -> !item.productId().isBlank() && item.quantity() > 0));
             generatedTypes.add(order.orderType());
@@ -73,7 +77,7 @@ class OrderFactoryContractTest {
     }
 
     private static void assertFixtureMatchesSchema(String fixtureName, OrderType expectedType) throws IOException {
-        Path fixturePath = contractDirectory.resolve(Path.of("fixtures", "valid", fixtureName));
+        Path fixturePath = contractDirectory.resolve(Path.of("fixtures", "v2", "valid", fixtureName));
         assertTrue(Files.isRegularFile(fixturePath), "Platform fixture not found: " + fixturePath);
 
         JsonNode fixture = OBJECT_MAPPER.readTree(fixturePath.toFile());
