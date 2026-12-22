@@ -2,7 +2,7 @@
 
 ## 1. Add runtime pacing control
 
-- [ ] 1.1 Implement thread-safe multiplier state for 1, 5, 10, and 50 and update the sequential generation loop to recalculate its wait when the rate changes; add tests for the nominal intervals, startup default, changed waits, and serial handling, and verify with the targeted generation-loop tests.
+- [x] 1.1 Implement thread-safe multiplier state for 1, 5, 10, and 50 and update the sequential generation loop to recalculate its wait when the rate changes; add tests for the nominal intervals, startup default, changed waits, and serial handling, and verify with the targeted generation-loop tests.
 
 ## 2. Expose and document the control API
 
