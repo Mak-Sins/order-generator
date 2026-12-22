@@ -2,16 +2,21 @@ package com.foodordering.ordergenerator;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.foodordering.ordergenerator.config.GeneratorConfig;
+import com.foodordering.ordergenerator.control.GenerationRateControlServer;
 import com.foodordering.ordergenerator.service.OrderFactory;
 import com.foodordering.ordergenerator.service.OrderGenerationLoop;
 import com.foodordering.ordergenerator.service.OrderSubmissionService;
 import com.foodordering.ordergenerator.service.RabbitOrderPublisher;
 
+import java.io.IOException;
+
 public final class OrderGeneratorApplication {
+    private static final int CONTROL_PORT = 8091;
+
     private OrderGeneratorApplication() {
     }
 
-    public static void main(String[] args) throws InterruptedException {
+    public static void main(String[] args) {
         GeneratorConfig config;
         try {
             config = GeneratorConfig.fromEnvironment(System.getenv());
@@ -31,6 +36,23 @@ public final class OrderGeneratorApplication {
                 new OrderFactory(),
                 config.generationInterval(),
                 submissionService::submit);
-        generationLoop.run();
+
+        try (GenerationRateControlServer controlServer =
+                     new GenerationRateControlServer(generationLoop, objectMapper, CONTROL_PORT)) {
+            controlServer.start();
+            Thread generationThread = Thread.currentThread();
+            Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+                controlServer.close();
+                generationThread.interrupt();
+            }, "order-generator-shutdown"));
+            try {
+                generationLoop.run();
+            } catch (InterruptedException exception) {
+                Thread.currentThread().interrupt();
+            }
+        } catch (IOException exception) {
+            System.err.println("Could not start generation rate control server: " + exception.getMessage());
+            System.exit(2);
+        }
     }
 }

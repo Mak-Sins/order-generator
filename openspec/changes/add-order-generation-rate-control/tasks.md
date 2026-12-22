@@ -6,5 +6,5 @@
 
 ## 2. Expose and document the control API
 
-- [ ] 2.1 Add the `PUT /control/generation-rate` HTTP server on port 8091 with valid and invalid request handling, response details, and orderly shutdown; add HTTP tests and verify with `mvn test`.
-- [ ] 2.2 Document the supported multipliers, nominal-versus-actual throughput, and a host `curl.exe` example in the Order Generator README; verify the documented method, path, port, and JSON body match the API contract.
+- [x] 2.1 Add the `PUT /control/generation-rate` HTTP server on port 8091 with valid and invalid request handling, response details, and orderly shutdown; add HTTP tests and verify with `mvn test`.
+- [x] 2.2 Document the supported multipliers, nominal-versus-actual throughput, and a host `curl.exe` example in the Order Generator README; verify the documented method, path, port, and JSON body match the API contract.
