@@ -6,7 +6,7 @@ import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
 public final class OrderGenerationLoop {
-    private static final Set<Integer> SUPPORTED_MULTIPLIERS = Set.of(1, 5, 10, 50);
+    private static final Set<Integer> SUPPORTED_MULTIPLIERS = Set.of(1, 5, 10, 20, 30, 40, 50);
 
     private final OrderFactory orderFactory;
     private final Duration baseInterval;
@@ -25,7 +25,7 @@ public final class OrderGenerationLoop {
 
     public void setMultiplier(int multiplier) {
         if (!SUPPORTED_MULTIPLIERS.contains(multiplier)) {
-            throw new IllegalArgumentException("Generation multiplier must be one of 1, 5, 10, or 50");
+            throw new IllegalArgumentException("Generation multiplier must be one of 1, 5, 10, 20, 30, 40, or 50");
         }
 
         synchronized (rateMonitor) {

@@ -45,7 +45,7 @@ Run the Router, or otherwise ensure that the configured exchange and input-queue
 
 ## Control the generation rate
 
-When running with the platform Compose demo and its host-loopback control-port mapping, set the rate with `PUT http://localhost:8091/control/generation-rate`. Send a JSON object containing `multiplier`; supported values are `1`, `5`, `10`, and `50`. The rate starts at 1x and resets to 1x after a restart.
+When running with the platform Compose demo and its host-loopback control-port mapping, set the rate with `PUT http://localhost:8091/control/generation-rate`. Send a JSON object containing `multiplier`; supported values are `1`, `5`, `10`, `20`, `30`, `40`, and `50`. The rate starts at 1x and resets to 1x after a restart.
 
 With the default five-second base interval, the nominal pacing is:
 
@@ -54,6 +54,9 @@ With the default five-second base interval, the nominal pacing is:
 | 1x | 5 seconds | 0.2 orders/second |
 | 5x | 1 second | 1 order/second |
 | 10x | 500 milliseconds | 2 orders/second |
+| 20x | 250 milliseconds | 4 orders/second |
+| 30x | About 166.7 milliseconds | 6 orders/second |
+| 40x | 125 milliseconds | 8 orders/second |
 | 50x | 100 milliseconds | 10 orders/second |
 
 For example, set 50x from PowerShell with `curl.exe`:
@@ -67,7 +70,7 @@ curl.exe --request PUT `
 
 The response reports the selected multiplier and nominal interval, for example `{"multiplier":50,"intervalMillis":100}`. Set `"multiplier":1` to return to the baseline. Unsupported values or malformed JSON return HTTP 400 without changing the current rate.
 
-These are nominal rates derived from the configured base interval. The generator still creates and submits one order at a time; RabbitMQ publish latency and retries can lower the actual rate. It does not create concurrent submissions to meet a target throughput.
+These are nominal rates derived by dividing the configured base interval by the selected multiplier. The generator still creates and submits one order at a time; RabbitMQ publish latency and retries can lower the actual rate. It does not create concurrent submissions to meet a target throughput, so the selected multiplier is not a guarantee of achieved throughput.
 
 ## Configuration
 

@@ -2,8 +2,8 @@
 
 ## 1. Extend rate control
 
-- [ ] 1.1 Accept exactly 1x, 5x, 10x, 20x, 30x, 40x, and 50x while preserving the current response and rejection behavior; test every supported and unsupported value with the generator unit suite.
-- [ ] 1.2 Update the rate-control documentation with the full multiplier table and nominal-rate caveat; verify the documented PowerShell request examples are valid JSON and match the endpoint.
+- [x] 1.1 Accept exactly 1x, 5x, 10x, 20x, 30x, 40x, and 50x while preserving the current response and rejection behavior; test every supported and unsupported value with the generator unit suite.
+- [x] 1.2 Update the rate-control documentation with the full multiplier table and nominal-rate caveat; verify the documented PowerShell request examples are valid JSON and match the endpoint.
 
 ## 2. Expose actual publishing measurements
 

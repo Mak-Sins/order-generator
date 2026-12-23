@@ -4,6 +4,7 @@ import com.foodordering.ordergenerator.model.OrderMessage;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
+import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -16,25 +17,38 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class OrderGenerationLoopTest {
     @Test
-    void startsAtOneTimesAndMapsSupportedMultipliersToNominalIntervals() {
+    void mapsEverySupportedMultiplierToItsNominalIntervalAndRejectsUnsupportedValues() {
         OrderGenerationLoop loop = new OrderGenerationLoop(
                 new OrderFactory(),
                 Duration.ofSeconds(5),
                 order -> {
                 });
 
+        Map<Integer, Duration> expectedIntervals = Map.of(
+                1, Duration.ofSeconds(5),
+                5, Duration.ofSeconds(1),
+                10, Duration.ofMillis(500),
+                20, Duration.ofMillis(250),
+                30, Duration.ofNanos(5_000_000_000L / 30),
+                40, Duration.ofMillis(125),
+                50, Duration.ofMillis(100));
+
         assertEquals(1, loop.multiplier());
         assertEquals(Duration.ofSeconds(5), loop.currentInterval());
 
-        loop.setMultiplier(5);
-        assertEquals(Duration.ofSeconds(1), loop.currentInterval());
-        loop.setMultiplier(10);
-        assertEquals(Duration.ofMillis(500), loop.currentInterval());
-        loop.setMultiplier(50);
-        assertEquals(Duration.ofMillis(100), loop.currentInterval());
-        loop.setMultiplier(1);
-        assertEquals(Duration.ofSeconds(5), loop.currentInterval());
-        assertThrows(IllegalArgumentException.class, () -> loop.setMultiplier(2));
+        expectedIntervals.forEach((multiplier, interval) -> {
+            loop.setMultiplier(multiplier);
+            assertEquals(multiplier, loop.multiplier());
+            assertEquals(interval, loop.currentInterval());
+        });
+
+        for (int multiplier = -1; multiplier <= 51; multiplier++) {
+            if (!expectedIntervals.containsKey(multiplier)) {
+                int unsupportedMultiplier = multiplier;
+                assertThrows(IllegalArgumentException.class, () -> loop.setMultiplier(unsupportedMultiplier));
+            }
+        }
+        assertThrows(IllegalArgumentException.class, () -> loop.setMultiplier(Integer.MAX_VALUE));
     }
 
     @Test

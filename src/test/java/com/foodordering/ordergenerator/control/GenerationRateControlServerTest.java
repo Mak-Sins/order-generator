@@ -11,6 +11,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -19,18 +20,31 @@ class GenerationRateControlServerTest {
     private final HttpClient httpClient = HttpClient.newHttpClient();
 
     @Test
-    void appliesSupportedMultiplierAndReturnsItsNominalInterval() throws Exception {
+    void appliesEverySupportedMultiplierAndReturnsItsNominalInterval() throws Exception {
         OrderGenerationLoop loop = newLoop();
         try (GenerationRateControlServer server = new GenerationRateControlServer(loop, objectMapper, 0)) {
             server.start();
 
-            HttpResponse<String> response = send(server.port(), "PUT", "{\"multiplier\":50}");
-            JsonNode responseBody = objectMapper.readTree(response.body());
+            Map<Integer, Long> expectedIntervalsMillis = Map.of(
+                    1, 5000L,
+                    5, 1000L,
+                    10, 500L,
+                    20, 250L,
+                    30, 166L,
+                    40, 125L,
+                    50, 100L);
+            for (Map.Entry<Integer, Long> expected : expectedIntervalsMillis.entrySet()) {
+                HttpResponse<String> response = send(
+                        server.port(),
+                        "PUT",
+                        "{\"multiplier\":" + expected.getKey() + "}");
+                JsonNode responseBody = objectMapper.readTree(response.body());
 
-            assertEquals(200, response.statusCode());
-            assertEquals(50, responseBody.path("multiplier").asInt());
-            assertEquals(100, responseBody.path("intervalMillis").asLong());
-            assertEquals(50, loop.multiplier());
+                assertEquals(200, response.statusCode());
+                assertEquals(expected.getKey(), responseBody.path("multiplier").asInt());
+                assertEquals(expected.getValue(), responseBody.path("intervalMillis").asLong());
+                assertEquals(expected.getKey(), loop.multiplier());
+            }
         }
     }
 
