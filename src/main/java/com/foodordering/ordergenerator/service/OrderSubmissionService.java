@@ -2,6 +2,8 @@ package com.foodordering.ordergenerator.service;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.foodordering.ordergenerator.metrics.OrderGeneratorMetrics;
+import com.foodordering.ordergenerator.metrics.OrderGeneratorMetrics.PublishOutcome;
 import com.foodordering.ordergenerator.model.OrderMessage;
 
 import java.time.Duration;
@@ -16,12 +18,22 @@ public final class OrderSubmissionService {
     private final Sleeper sleeper;
     private final Consumer<String> submittedMessage;
     private final Consumer<String> failureMessage;
+    private final OrderGeneratorMetrics metrics;
 
     public OrderSubmissionService(
             OrderMessagePublisher publisher,
             ObjectMapper objectMapper,
             Duration initialRetryDelay,
             Duration maximumRetryDelay) {
+        this(publisher, objectMapper, initialRetryDelay, maximumRetryDelay, new OrderGeneratorMetrics());
+    }
+
+    public OrderSubmissionService(
+            OrderMessagePublisher publisher,
+            ObjectMapper objectMapper,
+            Duration initialRetryDelay,
+            Duration maximumRetryDelay,
+            OrderGeneratorMetrics metrics) {
         this(
                 publisher,
                 objectMapper,
@@ -29,7 +41,8 @@ public final class OrderSubmissionService {
                 maximumRetryDelay,
                 Thread::sleep,
                 System.out::println,
-                System.err::println);
+                System.err::println,
+                metrics);
     }
 
     OrderSubmissionService(
@@ -40,6 +53,26 @@ public final class OrderSubmissionService {
             Sleeper sleeper,
             Consumer<String> submittedMessage,
             Consumer<String> failureMessage) {
+        this(
+                publisher,
+                objectMapper,
+                initialRetryDelay,
+                maximumRetryDelay,
+                sleeper,
+                submittedMessage,
+                failureMessage,
+                new OrderGeneratorMetrics());
+    }
+
+    OrderSubmissionService(
+            OrderMessagePublisher publisher,
+            ObjectMapper objectMapper,
+            Duration initialRetryDelay,
+            Duration maximumRetryDelay,
+            Sleeper sleeper,
+            Consumer<String> submittedMessage,
+            Consumer<String> failureMessage,
+            OrderGeneratorMetrics metrics) {
         this.publisher = Objects.requireNonNull(publisher);
         this.objectMapper = Objects.requireNonNull(objectMapper);
         this.initialRetryDelay = requirePositive(initialRetryDelay, "Initial retry delay");
@@ -50,6 +83,7 @@ public final class OrderSubmissionService {
         this.sleeper = Objects.requireNonNull(sleeper);
         this.submittedMessage = Objects.requireNonNull(submittedMessage);
         this.failureMessage = Objects.requireNonNull(failureMessage);
+        this.metrics = Objects.requireNonNull(metrics);
     }
 
     public void submit(OrderMessage order) throws InterruptedException {
@@ -57,12 +91,30 @@ public final class OrderSubmissionService {
         long retryDelayMillis = initialRetryDelay.toMillis();
 
         while (!Thread.currentThread().isInterrupted()) {
-            PublishResult result = publisher.publish(body);
+            metrics.recordPublishAttempt();
+            long publishStartedAt = System.nanoTime();
+            PublishResult result;
+            try {
+                result = publisher.publish(body);
+            } catch (InterruptedException exception) {
+                metrics.recordPublishOutcome(PublishOutcome.INTERRUPTED);
+                throw exception;
+            } catch (RuntimeException exception) {
+                metrics.recordPublishOutcome(PublishOutcome.ERROR);
+                throw exception;
+            } finally {
+                metrics.observePublishDuration(System.nanoTime() - publishStartedAt);
+            }
+
             if (result.isAcceptedAndRoutable()) {
+                metrics.recordPublishOutcome(PublishOutcome.ACCEPTED);
+                metrics.recordSuccessfulPublish();
                 submittedMessage.accept("Order Submitted: " + order.orderId());
                 return;
             }
 
+            metrics.recordPublishOutcome(result.returned() ? PublishOutcome.RETURNED : PublishOutcome.FAILED);
+            metrics.recordRetry();
             failureMessage.accept(
                     "Order publish failed for " + order.orderId() + ": " + result.failureReason()
                             + "; retrying in " + retryDelayMillis + " ms");

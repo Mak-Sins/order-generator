@@ -7,5 +7,5 @@
 
 ## 2. Expose actual publishing measurements
 
-- [ ] 2.1 Add the Prometheus metrics endpoint and record successful routable publishes, attempts/retries, publish duration, active multiplier, and last-success timestamp without order-specific labels; add focused metric tests and run the full Maven test suite.
-- [ ] 2.2 Document `/metrics`, metric meanings, and the distinction between nominal pacing and actual throughput; verify the documented endpoint and control API paths match the implementation.
+- [x] 2.1 Add the Prometheus metrics endpoint and record successful routable publishes, attempts/retries, publish duration, active multiplier, and last-success timestamp without order-specific labels; add focused metric tests and run the full Maven test suite.
+- [x] 2.2 Document `/metrics`, metric meanings, and the distinction between nominal pacing and actual throughput; verify the documented endpoint and control API paths match the implementation.

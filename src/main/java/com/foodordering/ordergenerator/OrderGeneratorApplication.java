@@ -3,6 +3,7 @@ package com.foodordering.ordergenerator;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.foodordering.ordergenerator.config.GeneratorConfig;
 import com.foodordering.ordergenerator.control.GenerationRateControlServer;
+import com.foodordering.ordergenerator.metrics.OrderGeneratorMetrics;
 import com.foodordering.ordergenerator.service.OrderFactory;
 import com.foodordering.ordergenerator.service.OrderGenerationLoop;
 import com.foodordering.ordergenerator.service.OrderSubmissionService;
@@ -27,18 +28,20 @@ public final class OrderGeneratorApplication {
         }
 
         ObjectMapper objectMapper = new ObjectMapper();
+        OrderGeneratorMetrics metrics = new OrderGeneratorMetrics();
         OrderSubmissionService submissionService = new OrderSubmissionService(
                 new RabbitOrderPublisher(config),
                 objectMapper,
                 config.retryInitialDelay(),
-                config.retryMaxDelay());
+                config.retryMaxDelay(),
+                metrics);
         OrderGenerationLoop generationLoop = new OrderGenerationLoop(
                 new OrderFactory(),
                 config.generationInterval(),
                 submissionService::submit);
 
         try (GenerationRateControlServer controlServer =
-                     new GenerationRateControlServer(generationLoop, objectMapper, CONTROL_PORT)) {
+                     new GenerationRateControlServer(generationLoop, objectMapper, metrics, CONTROL_PORT)) {
             controlServer.start();
             Thread generationThread = Thread.currentThread();
             Runtime.getRuntime().addShutdownHook(new Thread(() -> {

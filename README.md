@@ -72,6 +72,22 @@ The response reports the selected multiplier and nominal interval, for example `
 
 These are nominal rates derived by dividing the configured base interval by the selected multiplier. The generator still creates and submits one order at a time; RabbitMQ publish latency and retries can lower the actual rate. It does not create concurrent submissions to meet a target throughput, so the selected multiplier is not a guarantee of achieved throughput.
 
+## Prometheus metrics
+
+The control server exposes Prometheus text-format metrics through `GET http://localhost:8091/metrics`, on the same port as `PUT /control/generation-rate`. The endpoint reports:
+
+| Metric | Type | Meaning |
+| --- | --- | --- |
+| `order_generator_published_orders_total` | Counter | Orders positively confirmed by RabbitMQ and not returned as unroutable. Use this counter to measure actual publishing throughput. |
+| `order_generator_publish_attempts_total` | Counter | Calls to the publisher, including the initial attempt and retries. |
+| `order_generator_publish_retries_total` | Counter | Retry decisions made after a failed or unroutable attempt. |
+| `order_generator_publish_outcomes_total{outcome}` | Counter | Completed attempts by bounded outcome: `accepted`, `returned`, `failed`, `interrupted`, or `error`. |
+| `order_generator_publish_duration_seconds` | Histogram | Time spent in each publisher call, including broker confirmation. Exposes `_bucket`, `_sum`, and `_count` samples. |
+| `order_generator_generation_multiplier` | Gauge | Currently selected nominal multiplier. |
+| `order_generator_last_successful_publish_timestamp_seconds` | Gauge | Unix timestamp of the last accepted publish; `0` until the first successful publish. |
+
+The only metric label is the bounded `outcome` value; metrics do not contain order IDs, payload values, or failure messages. For example, use `rate(order_generator_published_orders_total[1m])` to calculate the confirmed, routable orders per second over the last minute. This actual throughput can be lower than the nominal rate implied by the multiplier when publishing or retries take longer than the configured interval.
+
 ## Configuration
 
 RabbitMQ credentials are required. The other values can be set as container environment variables:

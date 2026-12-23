@@ -3,13 +3,16 @@ package com.foodordering.ordergenerator.control;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.foodordering.ordergenerator.metrics.OrderGeneratorMetrics;
 import com.foodordering.ordergenerator.service.OrderGenerationLoop;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 
 import java.io.IOException;
 import java.io.OutputStream;
+import java.io.StringWriter;
 import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Map;
 import java.util.Objects;
@@ -19,10 +22,12 @@ import java.util.concurrent.TimeUnit;
 
 public final class GenerationRateControlServer implements AutoCloseable {
     private static final String CONTROL_PATH = "/control/generation-rate";
+    private static final String METRICS_PATH = "/metrics";
     private static final int MAX_REQUEST_BODY_BYTES = 1024;
 
     private final OrderGenerationLoop generationLoop;
     private final ObjectMapper objectMapper;
+    private final OrderGeneratorMetrics metrics;
     private final HttpServer server;
     private final ExecutorService requestExecutor;
     private boolean started;
@@ -32,10 +37,21 @@ public final class GenerationRateControlServer implements AutoCloseable {
             OrderGenerationLoop generationLoop,
             ObjectMapper objectMapper,
             int port) throws IOException {
+        this(generationLoop, objectMapper, new OrderGeneratorMetrics(), port);
+    }
+
+    public GenerationRateControlServer(
+            OrderGenerationLoop generationLoop,
+            ObjectMapper objectMapper,
+            OrderGeneratorMetrics metrics,
+            int port) throws IOException {
         this.generationLoop = Objects.requireNonNull(generationLoop);
         this.objectMapper = Objects.requireNonNull(objectMapper);
+        this.metrics = Objects.requireNonNull(metrics);
+        this.metrics.setGenerationMultiplier(generationLoop.multiplier());
         this.server = HttpServer.create(new InetSocketAddress(port), 0);
         this.server.createContext(CONTROL_PATH, this::handleRateRequest);
+        this.server.createContext(METRICS_PATH, this::handleMetricsRequest);
         this.requestExecutor = Executors.newSingleThreadExecutor(runnable -> {
             Thread thread = new Thread(runnable, "generation-rate-control");
             thread.setDaemon(false);
@@ -118,11 +134,39 @@ public final class GenerationRateControlServer implements AutoCloseable {
                 sendError(exchange, 400, exception.getMessage());
                 return;
             }
+            metrics.setGenerationMultiplier(generationLoop.multiplier());
 
             Duration interval = generationLoop.currentInterval();
             sendJson(exchange, 200, Map.of(
                     "multiplier", generationLoop.multiplier(),
                     "intervalMillis", interval.toMillis()));
+        } finally {
+            exchange.close();
+        }
+    }
+
+    private void handleMetricsRequest(HttpExchange exchange) throws IOException {
+        try {
+            if (!METRICS_PATH.equals(exchange.getRequestURI().getPath())) {
+                sendError(exchange, 404, "Not found");
+                return;
+            }
+            if (!"GET".equals(exchange.getRequestMethod())) {
+                exchange.getResponseHeaders().set("Allow", "GET");
+                sendError(exchange, 405, "Method not allowed");
+                return;
+            }
+
+            StringWriter metricsBody = new StringWriter();
+            metrics.writePrometheusMetrics(metricsBody);
+            byte[] responseBody = metricsBody.toString().getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().set(
+                    "Content-Type",
+                    "text/plain; version=0.0.4; charset=utf-8");
+            exchange.sendResponseHeaders(200, responseBody.length);
+            try (OutputStream output = exchange.getResponseBody()) {
+                output.write(responseBody);
+            }
         } finally {
             exchange.close();
         }
